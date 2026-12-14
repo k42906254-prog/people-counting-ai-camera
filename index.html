@@ -60,10 +60,10 @@ th{color:var(--muted);font-size:13px}
   </section>
   <p style="font-weight:800;margin:20px 0 8px"><div style="background:#0f172a;color:#fff;padding:16px;border-radius:16px;margin:12px 0">
 <p style="margin:0;font-weight:800;font-size:16px">📷 เทสด้วยกล้องโทรศัพท์ - นับอัตโนมัติ</p>
-<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;line-height:1.7">ตั้งมือถือหันเข้าประตู บนจอจะมีเส้นเขียวกลางจอ · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ</p>
+<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;line-height:1.7">ตั้งมือถือหันเข้าประตู บนจอจะมีเส้นเขียวกลางจอ · นับเฉพาะเวลาเดินผ่านกล้องเท่านั้น ยืนอยู่เฉยๆ ไม่นับ · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ</p>
 <button onclick="openCamAI()" style="width:100%;margin-top:12px;background:#22c55e;color:#fff;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:800">📷 เปิดกล้องโทรศัพท์ นับเทส</button>
 <button onclick="closeCamAI()" style="width:100%;margin-top:8px;background:#fff;color:#0f172a;padding:12px;border:0;border-radius:12px;font-weight:700">ปิดกล้อง</button>
-<div id="camWrap" style="display:none;margin-top:12px"><div style="position:relative;border-radius:12px;overflow:hidden;background:#000"><video id="camVideo" playsinline muted autoplay style="width:100%;display:block"></video><canvas id="camCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="camStatus" style="position:absolute;bottom:8px;left:8px;background:#22c55e;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">กำลังโหลด AI...</div></div><p style="font-size:12px;color:#94a3b8;margin:8px 0 0;line-height:1.7">เส้นเขียวกลางจอ = เส้นนับคน · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ · ต้องเปิดผ่าน https (Vercel) และกดอนุญาตกล้อง</p></div>
+<div id="camWrap" style="display:none;margin-top:12px"><div style="position:relative;border-radius:12px;overflow:hidden;background:#000"><video id="camVideo" playsinline muted autoplay style="width:100%;display:block"></video><canvas id="camCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="camStatus" style="position:absolute;bottom:8px;left:8px;background:#22c55e;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">กำลังโหลด AI...</div></div><p style="font-size:12px;color:#94a3b8;margin:8px 0 0;line-height:1.7">เส้นเขียวกลางจอ = เส้นนับคน · นับเฉพาะเวลาเดินผ่านกล้องเท่านั้น ยืนอยู่เฉยๆ ไม่นับ · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ · ต้องเปิดผ่าน https (Vercel) และกดอนุญาตกล้อง</p></div>
 </div>ประตูที่กำลังนับ (ไม่ต้องมีกล้อง)</p>
   <div id="mCamList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
@@ -442,7 +442,7 @@ render();
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
 <script>
-let camStream=null, camModel=null, camFaceModel=null, camRunning=false, camPrev={}, camHasFace=false;
+let camStream=null, camModel=null, camFaceModel=null, camRunning=false, camPrev={}, camPrevTime={}, camLastCount=0, camStillCount={}, camHasFace=false;
 async function openCamAI(){
   document.getElementById('camWrap').style.display='block';
   const st=document.getElementById('camStatus'); st.textContent='กำลังเปิดกล้อง...';
@@ -482,9 +482,24 @@ async function camLoop(){
         const b=pp.bbox, cx=b[0]+b[2]/2, cy=b[1]+b[3]/2;
         ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(b[0],b[1],b[2],b[3]);
         const key='p'+i, prev=camPrev[key];
-        if(prev!==undefined && ((prev<midY && cy>=midY)||(prev>midY && cy<=midY))){ if(!camFaceModel || camHasFace){ addEvent('in', S.cameras[0], {confidence:Math.round(pp.score*100)}); } else { addEvent('out', S.cameras[0], {confidence:Math.round(pp.score*100)}); } }
+        if(prev!==undefined && ((prev<midY && cy>=midY)||(prev>midY && cy<=midY))){
+          // นับเฉพาะตอนเดินผ่านกล้องเท่านั้น ยืนเฉยๆ ไม่นับ
+          const now = Date.now();
+          const dt = now - (camPrevTime[key]||now);
+          const move = Math.abs(cy - prev);
+          const speed = dt>0 ? move/(dt/1000) : 0; // px ต่อวินาที
+          const still = (camStillCount[key]||0);
+          // ถ้าขยับน้อยกว่า 8px ในเฟรมนี้ = ยืนเฉยๆ ให้สะสมว่ายืนนิ่ง แล้วไม่นับ
+          if(move < 8){ camStillCount[key]=still+1; } else { camStillCount[key]=0; }
+          // ต้องขยับเร็วพอ (เดินจริง) + ไม่เพิ่งนับไปเมื่อกี้ (กันนับซ้ำคนเดิม)
+          const cooldownOk = (now - camLastCount) > 2000;
+          if(move >= 8 && speed >= 15 && still < 3 && cooldownOk){
+            camLastCount = now;
+            if(!camFaceModel || camHasFace){ addEvent('in', S.cameras[0], {confidence:Math.round(pp.score*100)}); } else { addEvent('out', S.cameras[0], {confidence:Math.round(pp.score*100)}); }
+          }
+        }
         
-        camPrev[key]=cy;
+        camPrev[key]=cy; camPrevTime[key]=Date.now();
       });
     }catch(e){}
   }
