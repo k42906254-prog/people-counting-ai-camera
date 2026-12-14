@@ -53,12 +53,18 @@ th{color:var(--muted);font-size:13px}
   </div>
   <div id="mobileAlert" class="hidden" style="margin-top:16px;border-radius:16px;padding:12px 16px;font-size:14px;font-weight:700"></div>
   <section style="margin-top:16px;background:linear-gradient(to bottom right,var(--primary),var(--navy));color:#fff;border-radius:24px;padding:20px">
-    <p style="margin:0;font-size:14px;color:#dbeafe">คนอยู่ในพื้นที่ตอนนี้</p>
+    <p style="margin:0;font-size:14px;color:#dbeafe"><div style="background:#dcfce7;border:1px solid #86efac;padding:12px 14px;border-radius:14px;margin:12px 0;font-size:14px;line-height:1.7"><b>✅ ไม่มีกล้องก็ใช้ได้</b><br>ไม่ต้องซื้อกล้อง ไม่ต้องเปิดกล้องมือถือ<br>ให้คนยืนหน้าประตู เห็นคนเดินเข้า กด <b style="color:#16a34a">+ เข้า</b> เห็นคนเดินออก กด <b style="color:#ea580c">- ออก</b> แค่นั้นเลย</div>คนอยู่ในพื้นที่ตอนนี้</p>
     <p style="margin:4px 0;font-size:72px;font-weight:900;line-height:1"><span id="mOcc">0</span><span style="font-size:22px;margin-left:8px">คน</span></p>
     <div style="height:16px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden"><div id="mBar" style="height:100%;background:#4ade80;width:0%"></div></div>
     <p id="mCapText" style="margin:8px 0 0;font-size:14px;color:#dbeafe"></p>
   </section>
-  <p style="font-weight:800;margin:20px 0 8px">กล้องที่กำลังเทส</p>
+  <p style="font-weight:800;margin:20px 0 8px"><div style="background:#0f172a;color:#fff;padding:16px;border-radius:16px;margin:12px 0">
+<p style="margin:0;font-weight:800;font-size:16px">📷 เทสด้วยกล้องโทรศัพท์ - นับอัตโนมัติ</p>
+<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;line-height:1.7">กดเปิดกล้อง แล้วตั้งมือถือหันเข้าประตู AI จะนับคนเดินผ่านเส้นเขียวเอง ไม่ต้องกด + / -</p>
+<button onclick="openCamAI()" style="width:100%;margin-top:12px;background:#22c55e;color:#fff;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:800">📷 เปิดกล้องโทรศัพท์ นับเทส</button>
+<button onclick="closeCamAI()" style="width:100%;margin-top:8px;background:#fff;color:#0f172a;padding:12px;border:0;border-radius:12px;font-weight:700">ปิดกล้อง</button>
+<div id="camWrap" style="display:none;margin-top:12px"><div style="position:relative;border-radius:12px;overflow:hidden;background:#000"><video id="camVideo" playsinline muted autoplay style="width:100%;display:block"></video><canvas id="camCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="camStatus" style="position:absolute;bottom:8px;left:8px;background:#22c55e;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">กำลังโหลด AI...</div></div><p style="font-size:12px;color:#94a3b8;margin:8px 0 0;line-height:1.7">เส้นเขียวกลางจอ = เส้นนับคน · เดินลง = เข้า · เดินขึ้น = ออก · ต้องเปิดผ่าน https (Vercel) และกดอนุญาตกล้อง</p></div>
+</div>ประตูที่กำลังนับ (ไม่ต้องมีกล้อง)</p>
   <div id="mCamList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
     <button class="bigbtn" style="background:linear-gradient(#22c55e,#16a34a)" onclick="manualCount('in')"><span style="font-size:48px;line-height:1">+</span><span style="font-size:28px">เข้า</span></button>
@@ -108,7 +114,7 @@ th{color:var(--muted);font-size:13px}
     </div>
     <nav style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600">
       <a href="#overview" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ภาพรวม</a>
-      <a href="#cameras" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">กล้องทั้งหมด</a>
+      <a href="#cameras" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ประตูทั้งหมด (ไม่ต้องมีกล้องก็ใช้ได้)</a>
       <a href="#log" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ประวัติเหตุการณ์</a>
       <a href="#api" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">เชื่อมต่อกล้องจริง</a>
       <a href="#settings" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ตั้งค่า</a>
@@ -168,7 +174,7 @@ th{color:var(--muted);font-size:13px}
 
   <!-- Cameras -->
   <section id="cameras" class="card" style="margin-top:16px;padding:20px">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🎥 กล้องทั้งหมด (<span id="camCount">0</span> ตัว)</h2><button class="btn btn-primary" onclick="toggleAddCam()" id="addCamBtn">+ เพิ่มกล้องใหม่</button></div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🎥 ประตูทั้งหมด (ไม่ต้องมีกล้องก็ใช้ได้) (<span id="camCount">0</span> ตัว)</h2><button class="btn btn-primary" onclick="toggleAddCam()" id="addCamBtn">+ เพิ่มกล้องใหม่</button></div>
     <div id="addCamForm" class="hidden" style="margin-top:16px;background:var(--surface-soft);padding:16px;border-radius:16px">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px">
         <div><label style="font-size:14px;font-weight:700">ชื่อกล้อง</label><input id="newCamName" class="input" style="margin-top:6px" placeholder="เช่น ประตูหลัง (Back Door)"></div>
@@ -431,5 +437,47 @@ setTimeout(()=>{ if(!localStorage.getItem('pc_sheets_url')) localStorage.setItem
 setInterval(()=>{const now=new Date();const el=document.getElementById('headerClock');if(el)el.textContent=`🕒 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} น.`},1000);
 render();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+<script>
+let camStream=null, camModel=null, camRunning=false, camPrev={};
+async function openCamAI(){
+  document.getElementById('camWrap').style.display='block';
+  const st=document.getElementById('camStatus'); st.textContent='กำลังเปิดกล้อง...';
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=document.getElementById('camVideo'); v.srcObject=camStream; await v.play();
+    st.textContent='กำลังโหลด AI...';
+    camModel=await cocoSsd.load();
+    camRunning=true; st.textContent='AI พร้อมแล้ว! เดินผ่านเส้นกลาง';
+    camLoop();
+  }catch(e){ st.textContent='เปิดกล้องไม่ได้: '+e.message+' ต้องเปิดผ่าน https (Vercel) และอนุญาตกล้อง'; }
+}
+function closeCamAI(){ camRunning=false; if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } document.getElementById('camWrap').style.display='none'; }
+async function camLoop(){
+  const v=document.getElementById('camVideo'), cv=document.getElementById('camCanvas');
+  if(!camRunning||!camModel) return;
+  if(v.readyState>=2){
+    cv.width=v.videoWidth; cv.height=v.videoHeight;
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+    const midY=cv.height*0.5;
+    ctx.strokeStyle='#22c55e'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(cv.width,midY); ctx.stroke();
+    try{
+      const preds=await camModel.detect(v);
+      preds.filter(x=>x.class==='person'&&x.score>0.55).forEach((pp,i)=>{
+        const b=pp.bbox, cx=b[0]+b[2]/2, cy=b[1]+b[3]/2;
+        ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(b[0],b[1],b[2],b[3]);
+        const key='p'+i, prev=camPrev[key];
+        if(prev!==undefined && prev<midY && cy>=midY){ addEvent('in', S.cameras[0], {confidence:Math.round(pp.score*100)}); }
+        if(prev!==undefined && prev>midY && cy<=midY){ addEvent('out', S.cameras[0], {confidence:Math.round(pp.score*100)}); }
+        camPrev[key]=cy;
+      });
+    }catch(e){}
+  }
+  setTimeout(camLoop, 400);
+}
+</script>
 </body>
+
 </html>
