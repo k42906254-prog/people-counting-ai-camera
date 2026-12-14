@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>People Counting - กล้อง AI นับคนเข้าออก</title>
+<style>
+:root{--bg:#eef2f7;--surface:#fff;--surface-soft:#f1f5f9;--line:#e2e8f0;--ink:#0f172a;--muted:#64748b;--primary:#0b63d6;--primary-dark:#084a9e;--navy:#0f2a4a;--green:#16a34a;--orange:#ea580c;--red:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:inherit}.mono{font-family:ui-monospace,monospace}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 14px rgba(8,60,120,.06)}
+.input{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;outline:none}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 2px #dbeafe}
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-white{background:#fff;color:var(--primary-dark)}.btn-green{background:#16a34a;color:#fff}.btn-emerald{background:#059669;color:#fff}
+.btn-outline{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff}
+.btn-danger{border:1px solid #fecaca;color:#dc2626;background:#fff}
+.pill{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+header.hero{background:linear-gradient(to right,var(--navy),#0a4a8f,var(--primary));color:#fff;border-radius:24px;padding:20px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.badge-online{background:rgba(16,185,129,.25);color:#d1fae5;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.dot{width:10px;height:10px;border-radius:999px;background:#6ee7b7;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.grid4{grid-template-columns:1fr}}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:900px){.grid3{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid #f1f5f9;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:13px}
+.codebadge{background:#eff6ff;color:var(--primary-dark);padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;font-family:monospace}
+.switch{width:48px;height:28px;border-radius:999px;background:#cbd5e1;position:relative;cursor:pointer;border:0;flex-shrink:0}
+.switch.on{background:var(--primary)}.switch i{position:absolute;top:4px;left:4px;width:20px;height:20px;background:#fff;border-radius:999px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on i{left:24px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 16px;border-radius:16px;font-size:14px;font-weight:700;z-index:100;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:24px;padding:24px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.bigbtn{height:144px;border-radius:24px;border:0;color:#fff;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%}
+.bigbtn:active{transform:scale(.97)}
+.bigbtn small{font-size:18px}
+</style>
+</head>
+<body>
+<div style="max-width:1280px;margin:0 auto;padding:12px 12px 40px" id="root">
+
+<!-- ===== MOBILE MODE ===== -->
+<div id="mobilePage" class="hidden" style="max-width:560px;margin:0 auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <h1 style="font-size:20px;margin:0">📱 โหมดเทสมือถือ</h1>
+    <button class="btn" style="background:var(--navy);color:#fff" onclick="setMobile(false)">← กลับแดชบอร์ด</button>
+  </div>
+  <div id="mobileAlert" class="hidden" style="margin-top:16px;border-radius:16px;padding:12px 16px;font-size:14px;font-weight:700"></div>
+  <section style="margin-top:16px;background:linear-gradient(to bottom right,var(--primary),var(--navy));color:#fff;border-radius:24px;padding:20px">
+    <p style="margin:0;font-size:14px;color:#dbeafe">คนอยู่ในพื้นที่ตอนนี้</p>
+    <p style="margin:4px 0;font-size:72px;font-weight:900;line-height:1"><span id="mOcc">0</span><span style="font-size:22px;margin-left:8px">คน</span></p>
+    <div style="height:16px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden"><div id="mBar" style="height:100%;background:#4ade80;width:0%"></div></div>
+    <p id="mCapText" style="margin:8px 0 0;font-size:14px;color:#dbeafe"></p>
+  </section>
+  <p style="font-weight:800;margin:20px 0 8px">กล้องที่กำลังเทส</p>
+  <div id="mCamList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+    <button class="bigbtn" style="background:linear-gradient(#22c55e,#16a34a)" onclick="manualCount('in')"><span style="font-size:48px;line-height:1">+</span><span style="font-size:28px">เข้า</span></button>
+    <button class="bigbtn" style="background:linear-gradient(#fb923c,#ea580c)" onclick="manualCount('out')"><span style="font-size:48px;line-height:1">−</span><span style="font-size:28px">ออก</span></button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;text-align:center">
+    <div class="card" style="padding:16px"><p style="margin:0;font-size:14px;color:var(--muted)">เข้าวันนี้</p><p id="mIn" style="margin:4px 0;font-size:48px;font-weight:900;color:var(--green)">0</p></div>
+    <div class="card" style="padding:16px"><p style="margin:0;font-size:14px;color:var(--muted)">ออกวันนี้</p><p id="mOut" style="margin:4px 0;font-size:48px;font-weight:900;color:var(--orange)">0</p></div>
+  </div>
+  <button class="btn" style="width:100%;justify-content:center;margin-top:16px;border:2px solid #fecaca;background:#fff;color:#dc2626;padding:14px" onclick="askReset()">↺ รีเซ็ตการเทส</button>
+
+  <section class="card" style="margin-top:16px;padding:16px">
+    <h2 style="margin:0;font-size:16px;display:flex;justify-content:space-between">✅ วิธีเทส <span id="mCheckCount" style="background:#eff6ff;color:var(--primary-dark);padding:4px 10px;border-radius:999px;font-size:12px"></span></h2>
+    <div id="mChecklist" style="margin-top:12px"></div>
+  </section>
+  <section class="card" style="margin-top:16px;padding:16px">
+    <h2 style="margin:0;font-size:16px">บันทึกผลเทส</h2>
+    <p id="mTestSummary" style="color:var(--muted);font-size:14px"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+      <button id="verdictYes" class="btn" style="justify-content:center;padding:14px;border:2px solid #a7f3d0;background:#ecfdf5;color:#047857;font-size:16px" onclick="setVerdict('ตรง')">✓ ตัวเลขตรง</button>
+      <button id="verdictNo" class="btn" style="justify-content:center;padding:14px;border:2px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:16px" onclick="setVerdict('ไม่ตรง')">✕ ตัวเลขไม่ตรง</button>
+    </div>
+    <label style="display:block;margin-top:12px;font-size:14px;font-weight:700">หมายเหตุ (ถ้ามี)</label>
+    <input id="testNote" class="input" style="margin-top:6px" placeholder="เช่น เทสที่ประตูหลัก เดินเข้า 10 ออก 10">
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;padding:14px;font-size:16px" onclick="saveTestResult()">✓ บันทึกผลเทส</button>
+    <p id="testSaveMsg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:600"></p>
+    <div id="testResultsList" style="margin-top:16px"></div>
+  </section>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashPage">
+  <header class="hero">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="background:rgba(255,255,255,.15);width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px">📷</span><h1 style="margin:0;font-size:22px">People Counting - กล้อง AI นับคนเข้าออก</h1></div>
+        <p style="margin:10px 0 0;color:#dbeafe;font-size:14px;display:flex;flex-wrap:wrap;gap:12px"><span id="headerDate"></span><span id="headerClock"></span><span id="headerOpen"></span></p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-end">
+        <span class="badge-online"><span class="dot"></span><span id="connLabel">ระบบ Online</span></span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn" style="background:#10b981;color:#fff" onclick="setMobile(true)">📱 โหมดเทสมือถือ</button>
+          <button class="btn btn-white" onclick="randomEvent()">▶ จำลองข้อมูลสด</button>
+          <button class="btn btn-outline" onclick="askReset()">↺ รีเซ็ตวันนี้</button>
+        </div>
+      </div>
+    </div>
+    <nav style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600">
+      <a href="#overview" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ภาพรวม</a>
+      <a href="#cameras" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">กล้องทั้งหมด</a>
+      <a href="#log" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ประวัติเหตุการณ์</a>
+      <a href="#api" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">เชื่อมต่อกล้องจริง</a>
+      <a href="#settings" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ตั้งค่า</a>
+    </nav>
+  </header>
+
+  <div id="sampleBanner" class="hidden" style="margin-top:12px;background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:12px;font-size:14px;color:#92400e">ขณะนี้แสดงข้อมูลตัวอย่าง - กด “รีเซ็ตวันนี้” เพื่อล้างแล้วเริ่มนับจริง</div>
+  <div id="alertRed" class="hidden" style="margin-top:12px;background:#fef2f2;border:1px solid #fecaca;padding:12px 16px;border-radius:16px;color:#991b1b;font-weight:600;font-size:14px"></div>
+  <div id="alertOrange" class="hidden" style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;padding:12px 16px;border-radius:16px;color:#9a3412;font-weight:600;font-size:14px"></div>
+
+  <!-- Summary -->
+  <section id="overview" class="grid4" style="margin-top:16px">
+    <div style="background:linear-gradient(to bottom right,var(--primary),var(--navy));color:#fff;border-radius:16px;padding:20px;box-shadow:0 8px 20px rgba(0,0,0,.12)">
+      <p style="margin:0;font-size:14px;color:#dbeafe">👥 <span id="occLabel">คนอยู่ในพื้นที่ตอนนี้</span></p>
+      <p style="margin:6px 0;font-size:48px;font-weight:900;line-height:1"><span id="occ">0</span><span style="font-size:18px;margin-left:6px">คน</span></p>
+      <p id="occPct" style="margin:0;font-size:14px;color:#dbeafe"></p>
+      <div style="height:12px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden;margin-top:12px"><div id="occBar" style="height:100%;background:#4ade80;width:0%"></div></div>
+      <p id="occRemain" style="margin:8px 0 0;font-size:12px;color:#dbeafe"></p>
+    </div>
+    <div class="card" style="padding:20px"><p style="margin:0;color:var(--muted);font-size:14px">↗ <span id="inLabel">เข้าวันนี้</span></p><p style="margin:8px 0;font-size:48px;font-weight:900;color:var(--green)"><span id="totalIn">0</span><span style="font-size:18px;color:var(--muted);margin-left:6px">คน</span></p><p id="inDate" style="margin:0;color:var(--muted);font-size:14px"></p></div>
+    <div class="card" style="padding:20px"><p style="margin:0;color:var(--muted);font-size:14px">↙ <span id="outLabel">ออกวันนี้</span></p><p style="margin:8px 0;font-size:48px;font-weight:900;color:var(--orange)"><span id="totalOut">0</span><span style="font-size:18px;color:var(--muted);margin-left:6px">คน</span></p><p id="outDate" style="margin:0;color:var(--muted);font-size:14px"></p></div>
+    <div class="card" style="padding:20px"><p style="margin:0;color:var(--muted);font-size:14px">📈 <span id="peakLabel">จุดสูงสุดวันนี้ (Peak)</span></p><p style="margin:8px 0;font-size:48px;font-weight:900;color:var(--primary)"><span id="peak">0</span><span style="font-size:18px;color:var(--muted);margin-left:6px">คน</span></p><p id="peakDate" style="margin:0;color:var(--muted);font-size:14px"></p></div>
+  </section>
+
+  <!-- Chart + Controls -->
+  <section class="grid3" style="margin-top:16px">
+    <div class="card" style="padding:20px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+        <h2 style="margin:0;font-size:18px">📊 กราฟรายชั่วโมง <span id="chartRange"></span></h2>
+        <div style="display:flex;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px;padding:4px">
+          <button id="btnBar" class="btn" style="padding:6px 12px;background:var(--primary);color:#fff" onclick="setChart('bar')">▃ แท่ง</button>
+          <button id="btnLine" class="btn" style="padding:6px 12px;background:transparent;color:var(--muted)" onclick="setChart('line')">↗ เส้น</button>
+        </div>
+      </div>
+      <p style="font-size:14px;font-weight:600"><span style="color:var(--green)">■ คนเข้า</span> &nbsp; <span style="color:var(--orange)">■ คนออก</span> &nbsp; <span style="color:var(--muted)">แตะที่แท่งหรือจุดบนกราฟเพื่อดูตัวเลขรายชั่วโมง</span></p>
+      <div id="chartSvg"></div>
+      <p id="chartDetail" style="background:var(--surface-soft);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;margin:12px 0 0"></p>
+    </div>
+    <div class="card" style="padding:20px">
+      <h2 style="margin:0;font-size:18px">📻 ควบคุมสด</h2>
+      <label style="display:block;margin-top:16px;font-size:14px;font-weight:700">เลือกกล้องที่จะบันทึก</label>
+      <select id="liveCam" class="input" style="margin-top:6px" onchange="onCamChange(this.value)"></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <button class="btn" style="height:96px;flex-direction:column;justify-content:center;background:linear-gradient(#22c55e,#16a34a);color:#fff;font-size:18px" onclick="manualCount('in')"><span style="font-size:28px">+</span>คนเข้า</button>
+        <button class="btn" style="height:96px;flex-direction:column;justify-content:center;background:linear-gradient(#fb923c,#ea580c);color:#fff;font-size:18px" onclick="manualCount('out')"><span style="font-size:28px">−</span>คนออก</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-soft);padding:12px 14px;border-radius:16px;margin-top:20px">
+        <div><p style="margin:0;font-weight:800;font-size:14px">Auto Simulate</p><p style="margin:2px 0 0;font-size:12px;color:var(--muted)">จำลองคนเดินเข้าออกอัตโนมัติทุก 2–4 วินาที</p></div>
+        <button id="autoSwitch" class="switch" onclick="toggleAuto()"><i></i></button>
+      </div>
+      <p id="autoText" class="hidden" style="color:#047857;font-size:14px;font-weight:600">● กำลังจำลองข้อมูลสด…</p>
+      <label style="display:block;margin-top:20px;font-size:14px;font-weight:700">ความจุสูงสุดของพื้นที่ (คน)</label>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="capInput" class="input" type="number" min="1" value="200"><button class="btn btn-primary" onclick="applyCapacity()">ตั้งค่า</button></div>
+      <p style="font-size:12px;color:var(--muted)">แถบความจุจะเป็นสีส้มเมื่อเกิน 80% และสีแดงพร้อมแจ้งเตือนเมื่อเกิน 100%</p>
+    </div>
+  </section>
+
+  <!-- Cameras -->
+  <section id="cameras" class="card" style="margin-top:16px;padding:20px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🎥 กล้องทั้งหมด (<span id="camCount">0</span> ตัว)</h2><button class="btn btn-primary" onclick="toggleAddCam()" id="addCamBtn">+ เพิ่มกล้องใหม่</button></div>
+    <div id="addCamForm" class="hidden" style="margin-top:16px;background:var(--surface-soft);padding:16px;border-radius:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px">
+        <div><label style="font-size:14px;font-weight:700">ชื่อกล้อง</label><input id="newCamName" class="input" style="margin-top:6px" placeholder="เช่น ประตูหลัง (Back Door)"></div>
+        <div><label style="font-size:14px;font-weight:700">ตำแหน่งติดตั้ง</label><input id="newCamLoc" class="input" style="margin-top:6px" placeholder="เช่น อาคาร B ชั้น 2"></div>
+        <div><label style="font-size:14px;font-weight:700">ทิศทางการนับ</label><select id="newCamDir" class="input" style="margin-top:6px"><option>สองทิศทาง</option><option>เข้าเท่านั้น</option><option>ออกเท่านั้น</option></select></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn" style="width:100%;justify-content:center;background:#059669;color:#fff" onclick="addCamera()">✓ บันทึกกล้องใหม่</button></div>
+      </div>
+    </div>
+    <div style="overflow-x:auto;margin-top:16px"><table><thead><tr><th>กล้อง</th><th>ตำแหน่ง / ทิศทาง</th><th>สถานะ</th><th style="text-align:right">เข้า</th><th style="text-align:right">ออก</th><th style="text-align:right">ความแม่นยำ AI</th><th style="text-align:right">จัดการ</th></tr></thead><tbody id="camBody"></tbody></table></div>
+  </section>
+
+  <!-- Log -->
+  <section id="log" class="card" style="margin-top:16px;padding:20px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🕒 ประวัติล่าสุด (Event Log)</h2><div style="display:flex;gap:8px"><button class="btn" style="background:#059669;color:#fff" onclick="exportCsv()">⬇ Export CSV</button><button class="btn btn-danger" onclick="askClear()">🗑 ล้างประวัติ</button></div></div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:16px"><div style="position:relative"><span style="position:absolute;left:10px;top:50%;transform:translateY(-50%)">🔍</span><input id="searchInput" class="input" style="padding-left:36px" placeholder="ค้นหาตามชื่อกล้อง รหัสกล้อง หรือ Track ID…" oninput="onSearch(this.value)"></div><select id="dirFilter" class="input" onchange="onDirFilter(this.value)"><option value="all">ทุกทิศทาง</option><option value="in">เฉพาะคนเข้า</option><option value="out">เฉพาะคนออก</option></select></div>
+    <p id="logCount" style="font-size:14px;color:var(--muted)"></p>
+    <div style="overflow-x:auto"><table><thead><tr><th>เวลา</th><th>กล้อง</th><th>ทิศทาง</th><th style="text-align:right">ความมั่นใจ AI</th><th style="text-align:right">จำนวนสะสม</th><th>Track ID / แหล่งข้อมูล</th></tr></thead><tbody id="logBody"></tbody></table></div>
+    <button id="showMoreBtn" class="btn" style="width:100%;justify-content:center;margin-top:12px;background:var(--surface-soft);color:var(--primary-dark)" onclick="showMore()">แสดงเพิ่มเติม</button>
+  </section>
+
+  <!-- API -->
+  <section id="api" class="card" style="margin-top:16px;padding:20px">
+    <h2 style="margin:0;font-size:18px">🖥 เชื่อมต่อกล้อง AI จริง</h2>
+    <p style="color:var(--muted);font-size:14px;line-height:1.7">กล้อง AI หรือเกตเวย์หน้างานส่งเหตุการณ์คนเข้า–ออกเข้ามายังระบบในรูปแบบ JSON ด้านล่าง รองรับการส่งผ่าน <b style="color:var(--ink)">HTTP POST / Webhook</b> โดยตรง และรองรับ <b style="color:var(--ink)">MQTT</b> ผ่านเกตเวย์ที่แปลงข้อความ MQTT ให้เป็น Webhook ก่อนส่งเข้าระบบ</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+      <div style="background:var(--navy);color:#dbeafe;border-radius:16px;overflow:hidden">
+        <p style="margin:0;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.15);font-size:14px;font-weight:700"><span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px">POST</span> <span style="font-family:monospace">/api/count</span> <span style="color:#93c5fd">ตัวอย่างข้อมูลที่กล้องต้องส่งมา</span></p>
+        <pre style="margin:0;padding:16px;font-size:13px;line-height:1.7;overflow-x:auto">{
+  "camera_id": "CAM-01",
+  "direction": "in",
+  "timestamp": "2026-12-14T14:00:00+07:00",
+  "confidence": 0.98,
+  "track_id": "12345"
+}</pre>
+        <ul style="margin:0;padding:12px 16px;border-top:1px solid rgba(255,255,255,.15);font-size:12px;line-height:1.8;color:#bfdbfe">
+          <li><b style="color:#fff;font-family:monospace">camera_id</b> รหัสกล้อง เช่น CAM-01</li>
+          <li><b style="color:#fff;font-family:monospace">direction</b> ทิศทาง "in" = เข้า, "out" = ออก</li>
+          <li><b style="color:#fff;font-family:monospace">timestamp</b> เวลาเกิดเหตุการณ์ (ISO 8601)</li>
+          <li><b style="color:#fff;font-family:monospace">confidence</b> ความมั่นใจของ AI ระหว่าง 0–1</li>
+          <li><b style="color:#fff;font-family:monospace">track_id</b> รหัสติดตามบุคคลจากกล้อง</li>
+        </ul>
+      </div>
+      <div>
+        <label style="font-size:14px;font-weight:700">ทดลองวาง JSON แล้วส่งเข้าแดชบอร์ด</label>
+        <textarea id="apiJson" class="input" rows="9" style="margin-top:6px;font-family:monospace;font-size:13px">{
+  "camera_id": "CAM-01",
+  "direction": "in",
+  "timestamp": "2026-12-14T14:00:00+07:00",
+  "confidence": 0.98,
+  "track_id": "12345"
+}</textarea>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;padding:12px" onclick="sendApiTest()">➤ ส่งข้อมูลทดสอบ</button>
+        <p id="apiMsg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:600"></p>
+        <p style="font-size:12px;color:var(--muted);line-height:1.7">หาก camera_id ยังไม่มีในระบบ แดชบอร์ดจะสร้างกล้องตัวนั้นให้อัตโนมัติ และตัวเลขสรุป กราฟ รวมถึงตารางประวัติจะอัปเดตทันทีตามเวลาที่ระบุใน JSON</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px">
+      <div style="background:var(--surface-soft);padding:16px;border-radius:16px"><p style="margin:0;font-weight:800">📶 Webhook / HTTP POST</p><p style="margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.6">กล้องหรือเซิร์ฟเวอร์ AI ส่ง JSON มาที่ปลายทางของระบบทุกครั้งที่ตรวจพบคนเดินผ่านเส้นนับ</p></div>
+      <div style="background:var(--surface-soft);padding:16px;border-radius:16px"><p style="margin:0;font-weight:800">📻 MQTT</p><p style="margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.6">กล้องที่ส่งข้อมูลผ่าน MQTT broker ใช้เกตเวย์รับข้อความแล้วแปลงเป็น Webhook ส่งต่อเข้าระบบ</p></div>
+      <div style="background:var(--surface-soft);padding:16px;border-radius:16px"><p style="margin:0;font-weight:800">🖥 HTTP API</p><p style="margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.6">ระบบภายนอกเรียกดูหรือส่งข้อมูลจำนวนคนเข้า–ออกผ่าน HTTP ตามรูปแบบ JSON เดียวกันนี้</p></div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="card" style="margin-top:16px;padding:20px">
+    <h2 style="margin:0;font-size:18px">⚙️ ตั้งค่า</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px">
+      <div><label style="font-size:14px;font-weight:700">เลือกวันดูย้อนหลัง</label><input id="viewDate" type="date" class="input" style="margin-top:6px" onchange="onDateChange(this.value)"><p style="font-size:12px;color:var(--muted)">การ์ดสรุป กราฟ และประวัติจะแสดงข้อมูลของวันที่เลือก</p><button id="backTodayBtn" class="btn hidden" style="background:#eff6ff;color:var(--primary-dark);font-size:12px;padding:6px 12px" onclick="goToday()">กลับไปดูวันนี้</button></div>
+      <div><label style="font-size:14px;font-weight:700">เวลาเปิดทำการ</label><input id="openTime" type="time" class="input" style="margin-top:6px" value="07:00" onchange="onOpenChange(this.value)"></div>
+      <div><label style="font-size:14px;font-weight:700">เวลาปิดทำการ</label><input id="closeTime" type="time" class="input" style="margin-top:6px" value="22:00" onchange="onCloseChange(this.value)"><p style="font-size:12px;color:var(--muted)">ช่วงเวลาเปิด–ปิดใช้เป็นช่วงชั่วโมงของกราฟ</p></div>
+      <div style="background:var(--surface-soft);padding:14px;border-radius:16px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><p style="margin:0;font-size:14px;font-weight:800">🔔 แจ้งเตือนเมื่อเกินความจุ</p><button id="alertSwitch" class="switch on" onclick="toggleAlert()"><i></i></button></div><p style="font-size:12px;color:var(--muted);line-height:1.6">แสดงแถบแจ้งเตือนเมื่อคนในพื้นที่เกิน 80% และเกินความจุสูงสุด</p></div>
+    </div>
+    
+    <div style="margin-top:16px;background:#eff6ff;border:1px solid #bfdbfe;padding:16px;border-radius:16px">
+      <p style="margin:0;font-weight:800">📊 เชื่อมต่อ Google Sheets</p>
+      <p id="sheetsStatus" style="margin:6px 0 0;font-size:13px;color:var(--muted)">ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ</p>
+      <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">ลิงก์ Apps Script Web App (/exec)</label>
+      <input id="sheetsUrl" class="input" style="margin-top:6px" value="https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec" placeholder="https://script.google.com/macros/s/XXXX/exec">
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveSheetsUrl()">💾 บันทึกลิงก์ Sheets</button>
+        <button class="btn" style="background:#fff;border:1px solid var(--line)" onclick="testSheets()">🔗 ทดสอบเชื่อมต่อ</button>
+        <button class="btn" style="background:#059669;color:#fff" onclick="syncFromSheets(true)">🔄 ดึงข้อมูลจาก Sheets</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0">วิธีได้ลิงก์: เปิด Google Sheets → ส่วนขยาย → Apps Script → วางไฟล์ Code.gs ที่ให้ไป → Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone → Deploy → คัดลอก /exec มาวางตรงนี้</p>
+    </div>
+<button class="btn btn-primary" style="margin-top:16px;padding:12px 24px" onclick="saveSettings()">✓ บันทึกการตั้งค่า</button>
+  </section>
+  <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:20px">People Counting - กล้อง AI นับคนเข้าออก · ข้อมูลอัปเดตแบบเรียลไทม์เมื่อมีการบันทึกหรือจำลองเหตุการณ์ · เก็บใน Google Sheets · Deploy ผ่าน GitHub + Vercel · ไฟล์เดี่ยว index.html</p>
+</div>
+
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="modal" class="modal-bg hidden"><div class="modal"><h2 id="modalTitle" style="margin:0;font-size:18px"></h2><p id="modalBody" style="color:var(--muted);font-size:14px;line-height:1.7"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px"><button class="btn" style="justify-content:center;border:1px solid var(--line);background:#fff;padding:12px" onclick="closeModal()">ยกเลิก</button><button id="modalOk" class="btn" style="justify-content:center;background:#dc2626;color:#fff;padding:12px">ยืนยัน</button></div></div></div>
+
+<script>
+const TEST_STEPS=['เปิดหน้านี้บนมือถือ','ยืนหน้าประตู','ให้คนเดินเข้า-ออก 10 ครั้ง','กดปุ่มตามจริง','เช็กว่าตัวเลขตรงไหม','ลองให้เกินความจุเพื่อดูแจ้งเตือน'];
+const pad=n=>String(n).padStart(2,'0');
+const dateKeyOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey=()=>dateKeyOf(new Date());
+const uid=()=> (crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2,10));
+function fmtTime(iso){const d=new Date(iso);return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function fmtDateLabel(key){const d=new Date(key+'T12:00:00');return d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function mulberry32(seed){return()=>{seed|=0;seed=(seed+0x6d2b79f5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+const DEFAULT_CAMERAS=[{id:'cam-main',code:'CAM-01',name:'ประตูหลัก (Main Entrance)',location:'อาคารหลัก ชั้น 1',direction:'สองทิศทาง',status:'Online',accuracy:98.4},{id:'cam-side',code:'CAM-02',name:'ประตูข้าง (Side)',location:'ด้านข้างอาคาร ฝั่งตะวันออก',direction:'สองทิศทาง',status:'Online',accuracy:97.1},{id:'cam-parking',code:'CAM-03',name:'ทางออกจอดรถ (Parking)',location:'ลานจอดรถ ชั้น B1',direction:'สองทิศทาง',status:'Online',accuracy:96.3}];
+function generateSample(dayKey){
+  const rand=mulberry32([...dayKey].reduce((a,c)=>a*31+c.charCodeAt(0),7));
+  const inP={7:8,8:15,9:12,10:10,11:13,12:19,13:15,14:11,15:10,16:12,17:16,18:14,19:10,20:7,21:4};
+  const outP={7:2,8:5,9:7,10:8,11:10,12:14,13:12,14:10,15:10,16:11,17:15,18:16,19:12,20:9,21:7};
+  const endHour=Math.min(21,Math.max(11,new Date().getHours()));
+  let occ=0,seq=10000;const evs=[];
+  for(let h=7;h<=endHour;h++){
+    const inC=Math.round((inP[h]||6)*(0.85+rand()*0.3)), outC=Math.round((outP[h]||5)*(0.85+rand()*0.3));
+    const dirs=[...Array(inC).fill('in'),...Array(outC).fill('out')];
+    for(let i=dirs.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[dirs[i],dirs[j]]=[dirs[j],dirs[i]];}
+    const mins=dirs.map(()=>Math.floor(rand()*60)).sort((a,b)=>a-b);
+    dirs.forEach((dir,idx)=>{let d=dir;if(d==='out'&&occ<=2)d='in';occ+=d==='in'?1:-1;const r=rand();const cam=r<0.55?DEFAULT_CAMERAS[0]:r<0.85?DEFAULT_CAMERAS[1]:DEFAULT_CAMERAS[2];const ts=new Date(`${dayKey}T${pad(h)}:${pad(mins[idx])}:${pad(Math.floor(rand()*60))}`);evs.push({id:`sample-${dayKey}-${seq}`,cameraId:cam.id,cameraName:cam.name,cameraCode:cam.code,direction:d,timestamp:ts.toISOString(),confidence:Math.round((92+rand()*7.8)*10)/10,trackId:String(seq++),source:'ข้อมูลตัวอย่าง',sample:true});});
+  }
+  return evs.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
+}
+let S=null;
+try{S=JSON.parse(localStorage.getItem('peopleCountingExactV1')||'null')}catch(e){S=null}
+if(!S){
+  S={cameras:JSON.parse(JSON.stringify(DEFAULT_CAMERAS)),events:generateSample(todayKey()),settings:{capacity:200,openTime:'07:00',closeTime:'22:00',alertEnabled:true,sampleClearedDates:[],testChecklist:[false,false,false,false,false,false]},selectedDate:todayKey(),selectedCameraId:'cam-main',testResults:[],testVerdict:null,testNote:''};
+  save();
+}
+function save(){localStorage.setItem('peopleCountingExactV1',JSON.stringify(S))}
+let chartType='bar',selectedHour=null,search='',dirFilter='all',showCount=30,showAdd=false,autoSim=false,autoTimer=null,mobile=false,pendingFn=null;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),4200)}
+function openModal(title,body,label,fn){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').textContent=body;document.getElementById('modalOk').textContent=label;pendingFn=fn;document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden');pendingFn=null}
+document.getElementById('modalOk').onclick=()=>{const f=pendingFn;closeModal();if(f)f()};
+function setMobile(v){mobile=v;document.getElementById('mobilePage').classList.toggle('hidden',!v);document.getElementById('dashPage').classList.toggle('hidden',v);if(v)S.selectedDate=todayKey();render()}
+function dayEvents(){return S.events.filter(e=>dateKeyOf(new Date(e.timestamp))===S.selectedDate).sort((a,b)=>a.timestamp.localeCompare(b.timestamp))}
+function cumulative(){let occ=0,peak=0;const map=new Map();dayEvents().forEach(e=>{occ=Math.max(0,occ+(e.direction==='in'?1:-1));peak=Math.max(peak,occ);map.set(e.id,occ)});return{map,occupancy:occ,peak}}
+function addEvent(dir,cam,opts={}){const now=new Date();const item={id:opts.id||uid(),cameraId:cam.id,cameraName:cam.name,cameraCode:cam.code,direction:dir,timestamp:opts.timestamp||now.toISOString(),confidence:opts.confidence||Math.round((93+Math.random()*6)*10)/10,trackId:opts.trackId||String(10000+Math.floor(Math.random()*90000)),source:opts.source||'กดบันทึกเอง',sample:false};S.events.push(item);S.events.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));save();render();return item}
+function manualCount(dir){const cam=S.cameras.find(c=>c.id===S.selectedCameraId)||S.cameras[0];if(!cam){toast('ยังไม่มีกล้องในระบบ');return}if(dir==='out'&&cumulative().occupancy<=0){toast('ขณะนี้ไม่มีคนอยู่ในพื้นที่ จึงบันทึกคนออกไม่ได้');return}S.selectedDate=todayKey();addEvent(dir,cam,{source:mobile?'โหมดเทสมือถือ':'กดบันทึกเอง'});toast(dir==='in'?`บันทึกคนเข้า 1 คน ที่ ${cam.name}`:`บันทึกคนออก 1 คน ที่ ${cam.name}`)}
+function randomEvent(silent){const pool=S.cameras.filter(c=>c.status==='Online');const list=pool.length?pool:S.cameras;if(!list.length){toast('ยังไม่มีกล้อง');return}const cam=list[Math.floor(Math.random()*list.length)];const occ=cumulative().occupancy;const cap=S.settings.capacity||200;const p=occ<=5?0.8:occ>cap*0.9?0.3:0.56;const dir=Math.random()<p?'in':'out';S.selectedDate=todayKey();addEvent(dir,cam,{source:'จำลองข้อมูลสด'});if(!silent)toast(`จำลองเหตุการณ์: ${dir==='in'?'คนเข้า':'คนออก'} ที่ ${cam.name}`)}
+function toggleAuto(){autoSim=!autoSim;document.getElementById('autoSwitch').classList.toggle('on',autoSim);document.getElementById('autoText').classList.toggle('hidden',!autoSim);if(autoSim){toast('เปิด Auto Simulate แล้ว');const tick=()=>{randomEvent(true);autoTimer=setTimeout(tick,2000+Math.random()*2000)};autoTimer=setTimeout(tick,1200)}else{clearTimeout(autoTimer);toast('ปิด Auto Simulate แล้ว')}}
+function onCamChange(v){S.selectedCameraId=v;save();render()}
+function setChart(t){chartType=t;document.getElementById('btnBar').style.background=t==='bar'?'var(--primary)':'transparent';document.getElementById('btnBar').style.color=t==='bar'?'#fff':'var(--muted)';document.getElementById('btnLine').style.background=t==='line'?'var(--primary)':'transparent';document.getElementById('btnLine').style.color=t==='line'?'#fff':'var(--muted)';renderChart()}
+function onSearch(v){search=v;showCount=30;renderLog()}
+function onDirFilter(v){dirFilter=v;showCount=30;renderLog()}
+function showMore(){showCount+=50;renderLog()}
+function onDateChange(v){if(v){S.selectedDate=v;showCount=30;save();render()}}
+function goToday(){S.selectedDate=todayKey();save();render()}
+function onOpenChange(v){S.settings.openTime=v||'07:00';save();render()}
+function onCloseChange(v){S.settings.closeTime=v||'22:00';save();render()}
+function toggleAlert(){S.settings.alertEnabled=!S.settings.alertEnabled;document.getElementById('alertSwitch').classList.toggle('on',S.settings.alertEnabled);save();render()}
+function applyCapacity(){const v=parseInt(document.getElementById('capInput').value);if(!v||v<1){toast('กรุณากรอกความจุตั้งแต่ 1 คนขึ้นไป');return}S.settings.capacity=v;save();render();toast(`ตั้งความจุสูงสุด ${v.toLocaleString('th-TH')} คน เรียบร้อย`)}
+function saveSettings(){if(parseInt(S.settings.closeTime)<=parseInt(S.settings.openTime)){toast('เวลาเปิด–ปิดไม่ถูกต้อง เวลาปิดต้องอยู่หลังเวลาเปิด');return}save();render();toast('บันทึกการตั้งค่าเรียบร้อย')}
+function toggleAddCam(){showAdd=!showAdd;document.getElementById('addCamForm').classList.toggle('hidden',!showAdd);document.getElementById('addCamBtn').textContent=showAdd?'✕ ปิดฟอร์ม':'+ เพิ่มกล้องใหม่'}
+function addCamera(){const name=document.getElementById('newCamName').value.trim(),loc=document.getElementById('newCamLoc').value.trim();if(!name||!loc){toast('กรุณากรอกชื่อกล้องและตำแหน่งให้ครบ');return}const nums=S.cameras.map(c=>parseInt(c.code.replace(/\D/g,''))||0);const code=`CAM-${pad(Math.max(0,...nums)+1)}`;const cam={id:'cam-'+uid(),code,name,location:loc,direction:document.getElementById('newCamDir').value,status:'Online',accuracy:Math.round((95+Math.random()*4)*10)/10};S.cameras.push(cam);S.selectedCameraId=cam.id;document.getElementById('newCamName').value='';document.getElementById('newCamLoc').value='';showAdd=false;document.getElementById('addCamForm').classList.add('hidden');save();render();toast(`เพิ่มกล้อง ${code} ${name} เรียบร้อย`)}
+function delCamera(id){const cam=S.cameras.find(c=>c.id===id);openModal(`ลบกล้อง ${cam.code}`,`กล้อง “${cam.name}” จะถูกลบออกจากรายการ ประวัติเดิมยังคงอยู่`,'ลบกล้อง',()=>{S.cameras=S.cameras.filter(c=>c.id!==id);if(S.selectedCameraId===id&&S.cameras[0])S.selectedCameraId=S.cameras[0].id;save();render();toast(`ลบกล้อง ${cam.name} เรียบร้อย`)})}
+function askReset(){openModal('รีเซ็ตข้อมูลวันนี้','จำนวนคนเข้า–ออกของวันนี้ทั้งหมด (รวมข้อมูลตัวอย่าง) จะถูกล้าง และเริ่มนับใหม่จากศูนย์','รีเซ็ตวันนี้',()=>{const t=todayKey();S.events=S.events.filter(e=>dateKeyOf(new Date(e.timestamp))!==t);S.selectedDate=t;if(!S.settings.sampleClearedDates.includes(t))S.settings.sampleClearedDates.push(t);S.settings.testChecklist=[false,false,false,false,false,false];S.testVerdict=null;save();render();toast('รีเซ็ตข้อมูลวันนี้เรียบร้อย เริ่มนับใหม่จากศูนย์')})}
+function askClear(){openModal('ล้างประวัติทั้งหมด','ประวัติเหตุการณ์ทุกวันจะถูกลบออกจากแดชบอร์ด การกระทำนี้ย้อนกลับไม่ได้','ล้างประวัติ',()=>{S.events=[];if(!S.settings.sampleClearedDates.includes(todayKey()))S.settings.sampleClearedDates.push(todayKey());save();render();toast('ล้างประวัติทั้งหมดเรียบร้อย')})}
+function exportCsv(){const cum=cumulative();const header=['เวลา','กล้อง','รหัสกล้อง','ทิศทาง','ความมั่นใจ AI (%)','จำนวนสะสม','Track ID','แหล่งข้อมูล'];const rows=filteredLog().slice().reverse().map(e=>[`${dateKeyOf(new Date(e.timestamp))} ${fmtTime(e.timestamp)}`,e.cameraName,e.cameraCode,e.direction==='in'?'เข้า':'ออก',e.confidence.toFixed(1),String(cum.map.get(e.id)??''),e.trackId||'',e.source]);const csv='\uFEFF'+[header,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`people-counting-${S.selectedDate}.csv`;a.click();URL.revokeObjectURL(url);toast(`ส่งออก CSV จำนวน ${rows.length} รายการเรียบร้อย`)}
+function filteredLog(){const q=search.trim().toLowerCase();return [...dayEvents()].reverse().filter(e=>{if(dirFilter!=='all'&&e.direction!==dirFilter)return false;if(!q)return true;return `${e.cameraName} ${e.cameraCode} ${e.trackId||''} ${e.source}`.toLowerCase().includes(q)})}
+function sendApiTest(){let data;try{data=JSON.parse(document.getElementById('apiJson').value)}catch(e){showApiMsg(false,'รูปแบบ JSON ไม่ถูกต้อง กรุณาตรวจสอบวงเล็บและเครื่องหมายคำพูด');return}const dirRaw=String(data.direction||'').toLowerCase();const dir=dirRaw==='in'||dirRaw==='เข้า'?'in':dirRaw==='out'||dirRaw==='ออก'?'out':null;if(!data.camera_id){showApiMsg(false,'ไม่พบฟิลด์ camera_id');return}if(!dir){showApiMsg(false,'ฟิลด์ direction ต้องเป็น "in" หรือ "out" เท่านั้น');return}const ts=data.timestamp?new Date(data.timestamp):new Date();if(isNaN(ts.getTime())){showApiMsg(false,'ฟิลด์ timestamp ไม่ใช่เวลาที่ถูกต้อง');return}let conf=Number(data.confidence);if(!isFinite(conf))conf=95;if(conf<=1)conf*=100;conf=Math.round(Math.min(100,Math.max(0,conf))*10)/10;let cam=S.cameras.find(c=>c.code.toLowerCase()===String(data.camera_id).toLowerCase()||c.id===data.camera_id||c.name===data.camera_id);if(!cam){cam={id:'cam-'+uid(),code:String(data.camera_id),name:`กล้อง ${data.camera_id}`,location:'เชื่อมต่อผ่าน API',direction:'สองทิศทาง',status:'Online',accuracy:conf};S.cameras.push(cam)}addEvent(dir,cam,{timestamp:ts.toISOString(),confidence:conf,trackId:data.track_id?String(data.track_id):undefined,source:'API ทดสอบ'});S.selectedDate=dateKeyOf(ts);save();render();showApiMsg(true,`รับข้อมูลสำเร็จ: ${cam.code} ${dir==='in'?'คนเข้า':'คนออก'} เวลา ${fmtTime(ts.toISOString())} ความมั่นใจ ${conf.toFixed(1)}% — เพิ่มเข้าแดชบอร์ดแล้ว`)}
+function showApiMsg(ok,text){const el=document.getElementById('apiMsg');el.style.display='block';el.style.background=ok?'#ecfdf5':'#fef2f2';el.style.color=ok?'#065f46':'#991b1b';el.textContent=(ok?'✓ ':'✕ ')+text}
+function toggleCheck(i){S.settings.testChecklist[i]=!S.settings.testChecklist[i];save();renderMobile()}
+function setVerdict(v){S.testVerdict=v;save();renderMobile()}
+function saveTestResult(){if(!S.testVerdict){showTestMsg(false,'กรุณาเลือกผลเทสก่อนว่า ตัวเลขตรง หรือ ไม่ตรง');return}const cam=S.cameras.find(c=>c.id===S.selectedCameraId)||S.cameras[0];const cum=cumulative();const val={id:uid(),timestamp:new Date().toISOString(),cameraName:cam?`${cam.code} ${cam.name}`:'-',occupancy:cum.occupancy,totalIn:dayEvents().filter(e=>e.direction==='in').length,totalOut:dayEvents().filter(e=>e.direction==='out').length,capacity:S.settings.capacity,checklistDone:S.settings.testChecklist.filter(Boolean).length,verdict:S.testVerdict,note:document.getElementById('testNote').value.trim()};S.testResults.unshift(val);document.getElementById('testNote').value='';save();renderMobile();showTestMsg(true,`บันทึกผลเทสแล้ว: เข้า ${val.totalIn} ออก ${val.totalOut} · ตัวเลข${val.verdict}`)}
+function showTestMsg(ok,text){const el=document.getElementById('testSaveMsg');el.style.display='block';el.style.background=ok?'#ecfdf5':'#fef2f2';el.style.color=ok?'#065f46':'#991b1b';el.textContent=text}
+function render(){renderHeader();renderSummary();renderChart();renderControls();renderCameras();renderLog();renderSettings();renderMobile()}
+function renderHeader(){const now=new Date();document.getElementById('headerDate').textContent='📅 '+fmtDateLabel(todayKey());document.getElementById('headerClock').textContent=`🕒 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} น.`;document.getElementById('headerOpen').textContent=`เวลาเปิดทำการ ${S.settings.openTime}–${S.settings.closeTime} น.`;document.getElementById('viewDate').value=S.selectedDate;document.getElementById('backTodayBtn').classList.toggle('hidden',S.selectedDate===todayKey());const hasSample=dayEvents().some(e=>e.sample);document.getElementById('sampleBanner').classList.toggle('hidden',!hasSample)}
+function renderSummary(){const cum=cumulative();const isToday=S.selectedDate===todayKey();const totalIn=dayEvents().filter(e=>e.direction==='in').length,totalOut=dayEvents().filter(e=>e.direction==='out').length;const cap=S.settings.capacity||200;const pct=cap>0?cum.occupancy/cap*100:0;const color=pct>100?'var(--red)':pct>80?'var(--orange)':'var(--green)';
+document.getElementById('occ').textContent=cum.occupancy.toLocaleString('th-TH');document.getElementById('occLabel').textContent=isToday?'คนอยู่ในพื้นที่ตอนนี้':'คนคงเหลือในพื้นที่ (วันที่เลือก)';document.getElementById('occPct').textContent=`คิดเป็น ${pct.toFixed(1)}% ของความจุ ${cap.toLocaleString('th-TH')} คน`;document.getElementById('occBar').style.width=Math.min(100,pct)+'%';document.getElementById('occBar').style.background=pct>80?color:'#4ade80';document.getElementById('occRemain').textContent=pct>100?'เกินความจุสูงสุดแล้ว':pct>80?'ใกล้เต็มความจุ (เกิน 80%)':'ยังรองรับคนได้อีก '+Math.max(0,cap-cum.occupancy).toLocaleString('th-TH')+' คน';
+document.getElementById('totalIn').textContent=totalIn.toLocaleString('th-TH');document.getElementById('totalOut').textContent=totalOut.toLocaleString('th-TH');document.getElementById('peak').textContent=cum.peak.toLocaleString('th-TH');document.getElementById('inLabel').textContent=isToday?'เข้าวันนี้':'เข้าในวันที่เลือก';document.getElementById('outLabel').textContent=isToday?'ออกวันนี้':'ออกในวันที่เลือก';document.getElementById('peakLabel').textContent=isToday?'จุดสูงสุดวันนี้ (Peak)':'จุดสูงสุดของวันที่เลือก (Peak)';document.getElementById('inDate').textContent=fmtDateLabel(S.selectedDate);document.getElementById('outDate').textContent=fmtDateLabel(S.selectedDate);document.getElementById('peakDate').textContent=fmtDateLabel(S.selectedDate);
+const showAlert=S.settings.alertEnabled;document.getElementById('alertRed').classList.toggle('hidden',!(showAlert&&pct>100));document.getElementById('alertOrange').classList.toggle('hidden',!(showAlert&&pct>80&&pct<=100));if(pct>100)document.getElementById('alertRed').textContent=`⚠ แจ้งเตือน: จำนวนคนในพื้นที่ ${cum.occupancy.toLocaleString('th-TH')} คน เกินความจุสูงสุด ${cap.toLocaleString('th-TH')} คนแล้ว (${pct.toFixed(0)}%)`;if(pct>80&&pct<=100)document.getElementById('alertOrange').textContent=`⚠ ใกล้เต็มความจุ: ขณะนี้มีคนในพื้นที่ ${cum.occupancy.toLocaleString('th-TH')} คน คิดเป็น ${pct.toFixed(0)}% ของความจุสูงสุด`;
+document.getElementById('capInput').value=cap;}
+function getHours(){const o=parseInt(S.settings.openTime)||7,cRaw=parseInt(S.settings.closeTime);const c=(isFinite(cRaw)&&cRaw>o)?Math.min(23,cRaw):22;const arr=[];for(let h=o;h<=c;h++)arr.push(h);return arr}
+function hourlyData(){const hrs=getHours();return hrs.map(h=>({hour:h,in:dayEvents().filter(e=>new Date(e.timestamp).getHours()===h&&e.direction==='in').length,out:dayEvents().filter(e=>new Date(e.timestamp).getHours()===h&&e.direction==='out').length}))}
+function renderChart(){const hrs=hourlyData();const max=Math.max(4,...hrs.flatMap(d=>[d.in,d.out]));const openH=getHours()[0]||7,closeH=getHours()[getHours().length-1]||22;document.getElementById('chartRange').textContent=`${pad(openH)}:00–${pad(closeH)}:00 น.`;let active=hrs.find(d=>d.hour===selectedHour)||hrs.reduce((best,d)=>(d.in+d.out>(best?.in||0)+(best?.out||0)?d:best),hrs[0]);if(active)selectedHour=active.hour;
+const W=760,H=280,PL=38,PR=14,PT=16,PB=36,innerW=W-PL-PR,innerH=H-PT-PB;const xStep=hrs.length>1?innerW/(hrs.length-1):innerW;const xAt=i=>PL+i*xStep;const yAt=v=>PT+innerH-(v/max)*innerH;const barW=Math.max(5,Math.min(16,xStep*0.32));
+let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">`;
+[0,0.25,0.5,0.75,1].forEach(f=>{const v=Math.round(max*f),y=yAt(v);svg+=`<line x1="${PL}" x2="${W-PR}" y1="${y}" y2="${y}" stroke="#e2edf8"/><text x="${PL-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#7d93ad">${v}</text>`});
+if(chartType==='bar'){hrs.forEach((d,i)=>{svg+=`<g><rect x="${xAt(i)-barW-1}" y="${yAt(d.in)}" width="${barW}" height="${Math.max(0,PT+innerH-yAt(d.in))}" rx="3" fill="var(--green)" opacity="${active?.hour===d.hour?1:0.82}" style="cursor:pointer" onclick="pickHour(${d.hour})"/><rect x="${xAt(i)+1}" y="${yAt(d.out)}" width="${barW}" height="${Math.max(0,PT+innerH-yAt(d.out))}" rx="3" fill="var(--orange)" opacity="${active?.hour===d.hour?1:0.82}" style="cursor:pointer" onclick="pickHour(${d.hour})"/></g>`})}
+else{const pIn=hrs.map((d,i)=>`${i===0?'M':'L'}${xAt(i)},${yAt(d.in)}`).join(' ');const pOut=hrs.map((d,i)=>`${i===0?'M':'L'}${xAt(i)},${yAt(d.out)}`).join(' ');svg+=`<path d="${pIn} L${xAt(hrs.length-1)},${PT+innerH} L${xAt(0)},${PT+innerH} Z" fill="var(--green)" opacity="0.1"/><path d="${pOut} L${xAt(hrs.length-1)},${PT+innerH} L${xAt(0)},${PT+innerH} Z" fill="var(--orange)" opacity="0.1"/><path d="${pIn}" fill="none" stroke="var(--green)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="${pOut}" fill="none" stroke="var(--orange)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;hrs.forEach((d,i)=>{svg+=`<circle cx="${xAt(i)}" cy="${yAt(d.in)}" r="${active?.hour===d.hour?6:4}" fill="var(--green)" stroke="#fff" stroke-width="2" style="cursor:pointer" onclick="pickHour(${d.hour})"/><circle cx="${xAt(i)}" cy="${yAt(d.out)}" r="${active?.hour===d.hour?6:4}" fill="var(--orange)" stroke="#fff" stroke-width="2" style="cursor:pointer" onclick="pickHour(${d.hour})"/>`})}
+hrs.forEach((d,i)=>{if(i%2===0||hrs.length<=10)svg+=`<text x="${xAt(i)}" y="${H-12}" text-anchor="middle" font-size="11.5" font-weight="${active?.hour===d.hour?800:500}" fill="${active?.hour===d.hour?'#0b63d6':'#7d93ad'}">${d.hour}:00</text>`});
+svg+='</svg>';document.getElementById('chartSvg').innerHTML=svg;
+if(active)document.getElementById('chartDetail').innerHTML=`ช่วงเวลา ${pad(active.hour)}:00–${pad(active.hour)}:59 น. · <span style="color:var(--green)">เข้า ${active.in} คน</span> · <span style="color:var(--orange)">ออก ${active.out} คน</span> · สุทธิ ${active.in-active.out>=0?'+':''}${active.in-active.out} คน`;}
+function pickHour(h){selectedHour=h;renderChart()}
+function renderControls(){const sel=document.getElementById('liveCam');sel.innerHTML=S.cameras.length?S.cameras.map(c=>`<option value="${c.id}">${c.code} · ${c.name}${c.status==='Offline'?' (Offline)':''}</option>`).join(''):'<option value="">ยังไม่มีกล้อง</option>';sel.value=S.selectedCameraId;document.getElementById('capInput').value=S.settings.capacity}
+function renderCameras(){document.getElementById('camCount').textContent=S.cameras.length;const isToday=S.selectedDate===todayKey();document.getElementById('camBody').innerHTML=S.cameras.map(cam=>{const inn=dayEvents().filter(e=>e.cameraId===cam.id&&e.direction==='in').length,out=dayEvents().filter(e=>e.cameraId===cam.id&&e.direction==='out').length;return `<tr><td><span class="codebadge">${cam.code}</span> <b>${cam.name}</b></td><td style="color:var(--muted)">📍 ${cam.location}<br><span style="font-size:12px">↔ ${cam.direction}</span></td><td><span style="background:${cam.status==='Online'?'#ecfdf5':'#fef2f2'};color:${cam.status==='Online'?'#047857':'#b91c1c'};padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">● ${cam.status}</span></td><td style="text-align:right;font-weight:800;color:var(--green)">${inn.toLocaleString('th-TH')}</td><td style="text-align:right;font-weight:800;color:var(--orange)">${out.toLocaleString('th-TH')}</td><td style="text-align:right;font-weight:700">${cam.accuracy.toFixed(1)}%</td><td style="text-align:right"><button class="btn btn-danger" style="padding:6px 10px;font-size:12px" onclick="delCamera('${cam.id}')">🗑 ลบ</button></td></tr>`}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">ยังไม่มีกล้องในระบบ กด “เพิ่มกล้องใหม่” เพื่อเริ่มต้น</td></tr>'}
+function renderLog(){const list=filteredLog();document.getElementById('logCount').textContent=`แสดง ${Math.min(showCount,list.length).toLocaleString('th-TH')} จาก ${list.length.toLocaleString('th-TH')} รายการของ${S.selectedDate===todayKey()?'วันนี้':'วันที่เลือก'}${dayEvents().some(e=>e.sample)?' (รวมข้อมูลตัวอย่าง กด “รีเซ็ตวันนี้” เพื่อล้าง)':''}`;const cum=cumulative();document.getElementById('logBody').innerHTML=list.slice(0,showCount).map(e=>`<tr><td class="mono" style="font-weight:600">${fmtTime(e.timestamp)}</td><td><span class="codebadge">${e.cameraCode}</span> ${e.cameraName}</td><td><span style="background:${e.direction==='in'?'#ecfdf5':'#fff7ed'};color:${e.direction==='in'?'#047857':'#9a3412'};padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800">${e.direction==='in'?'↗ เข้า':'↙ ออก'}</span></td><td style="text-align:right;font-weight:700">${e.confidence.toFixed(1)}%</td><td style="text-align:right;font-weight:800;color:var(--primary-dark)">${(cum.map.get(e.id)??0).toLocaleString('th-TH')} คน</td><td style="color:var(--muted)"><span class="mono">${e.trackId||'-'}</span> · ${e.source}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted)">ไม่พบเหตุการณ์ตามเงื่อนไขที่ค้นหา</td></tr>';document.getElementById('showMoreBtn').style.display=list.length>showCount?'block':'none';document.getElementById('showMoreBtn').textContent=`แสดงเพิ่มเติม (เหลืออีก ${(list.length-showCount).toLocaleString('th-TH')} รายการ)`}
+function renderSettings(){document.getElementById('openTime').value=S.settings.openTime;document.getElementById('closeTime').value=S.settings.closeTime;document.getElementById('alertSwitch').classList.toggle('on',S.settings.alertEnabled)}
+function renderMobile(){const cum=cumulative();const pct=S.settings.capacity>0?cum.occupancy/S.settings.capacity*100:0;document.getElementById('mOcc').textContent=cum.occupancy.toLocaleString('th-TH');document.getElementById('mBar').style.width=Math.min(100,pct)+'%';document.getElementById('mBar').style.background=pct>80?(pct>100?'var(--red)':'var(--orange)'):'#4ade80';document.getElementById('mCapText').textContent=`ความจุ ${cum.occupancy.toLocaleString('th-TH')} / ${S.settings.capacity.toLocaleString('th-TH')} คน (${pct.toFixed(1)}%)`;document.getElementById('mIn').textContent=dayEvents().filter(e=>e.direction==='in').length;document.getElementById('mOut').textContent=dayEvents().filter(e=>e.direction==='out').length;
+const ma=document.getElementById('mobileAlert');ma.classList.toggle('hidden',!(S.settings.alertEnabled&&pct>80));if(pct>100){ma.style.background='#fef2f2';ma.style.color='#991b1b';ma.style.border='1px solid #fecaca';ma.textContent=`⚠ เกินความจุแล้ว: ${cum.occupancy} คน จากความจุ ${S.settings.capacity} คน (${pct.toFixed(0)}%)`}else if(pct>80){ma.style.background='#fff7ed';ma.style.color='#9a3412';ma.style.border='1px solid #fed7aa';ma.textContent=`⚠ ใกล้เต็มความจุ: ${cum.occupancy} คน คิดเป็น ${pct.toFixed(0)}% ของความจุ`};
+document.getElementById('mCamList').innerHTML=S.cameras.map(cam=>`<button onclick="onCamChange('${cam.id}')" style="border:2px solid ${S.selectedCameraId===cam.id?'var(--primary)':'var(--line)'};background:${S.selectedCameraId===cam.id?'#eff6ff':'#fff'};border-radius:16px;padding:10px;text-align:left;cursor:pointer"><span class="mono" style="font-size:12px;font-weight:800;color:var(--primary-dark)">${cam.code}</span><span style="display:block;font-size:13px;font-weight:700;line-height:1.3">${cam.name}</span></button>`).join('')||'<p>ยังไม่มีกล้อง</p>';
+const done=S.settings.testChecklist.filter(Boolean).length;document.getElementById('mCheckCount').textContent=`ทำแล้ว ${done}/${TEST_STEPS.length} ข้อ`;document.getElementById('mChecklist').innerHTML=TEST_STEPS.map((s,i)=>`<label style="display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer;background:${S.settings.testChecklist[i]?'#ecfdf5':'transparent'}"><input type="checkbox" ${S.settings.testChecklist[i]?'checked':''} onchange="toggleCheck(${i})" style="width:28px;height:28px;accent-color:#059669"><span style="font-size:15px;font-weight:600;${S.settings.testChecklist[i]?'text-decoration:line-through;color:#065f46':''}">${i+1}. ${s}</span></label>`).join('');
+document.getElementById('mTestSummary').textContent=`ผลตอนนี้: เข้า ${dayEvents().filter(e=>e.direction==='in').length} · ออก ${dayEvents().filter(e=>e.direction==='out').length} · ในพื้นที่ ${cum.occupancy} คน`;
+document.getElementById('verdictYes').style.background=S.testVerdict==='ตรง'?'#059669':'#ecfdf5';document.getElementById('verdictYes').style.color=S.testVerdict==='ตรง'?'#fff':'#047857';
+document.getElementById('verdictNo').style.background=S.testVerdict==='ไม่ตรง'?'#dc2626':'#fef2f2';document.getElementById('verdictNo').style.color=S.testVerdict==='ไม่ตรง'?'#fff':'#b91c1c';
+document.getElementById('testResultsList').innerHTML=S.testResults.length?`<p style="font-weight:800;font-size:14px">ผลเทสที่บันทึกไว้ล่าสุด</p>`+S.testResults.slice(0,5).map(r=>`<div style="background:var(--surface-soft);padding:10px 12px;border-radius:12px;font-size:14px;margin-top:8px"><span style="background:${r.verdict==='ตรง'?'#d1fae5':'#fee2e2'};color:${r.verdict==='ตรง'?'#065f46':'#991b1b'};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800">${r.verdict}</span> <b>เข้า ${r.totalIn} · ออก ${r.totalOut} · ในพื้นที่ ${r.occupancy} คน</b><span style="display:block;font-size:12px;color:var(--muted)">${fmtDateLabel(dateKeyOf(new Date(r.timestamp)))} ${fmtTime(r.timestamp)} น. · ${r.cameraName} · เช็กลิสต์ ${r.checklistDone}/${TEST_STEPS.length} ข้อ${r.note?' · '+r.note:''}</span></div>`).join(''):'';}
+
+// ===== Google Sheets Sync =====
+function getSheetsUrl(){ const v=(localStorage.getItem('pc_sheets_url')||'').trim(); if(v) return v; return 'https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec'; }
+function setSheetsStatus(txt, ok){
+  const el=document.getElementById('sheetsStatus');
+  if(el){ el.textContent=txt; el.style.color = ok ? '#047857' : '#64748b'; }
+  const inp=document.getElementById('sheetsUrl'); if(inp) inp.value=getSheetsUrl();
+}
+function saveSheetsUrl(){
+  const v=document.getElementById('sheetsUrl').value.trim();
+  if(!v || !v.includes('script.google.com')){ toast('กรุณาวางลิงก์ /exec ของ Apps Script ให้ถูกต้อง'); return; }
+  localStorage.setItem('pc_sheets_url', v);
+  setSheetsStatus('บันทึกแล้ว: '+v, true);
+  toast('บันทึกลิงก์ Google Sheets แล้ว กำลังซิงก์...');
+  syncFromSheets(true);
+}
+async function sheetsCall(action, payload){
+  const base=getSheetsUrl();
+  if(!base) return null;
+  const url = base + '?action='+encodeURIComponent(action) + (payload ? '&data='+encodeURIComponent(JSON.stringify(payload)) : '') + '&t='+Date.now();
+  const res = await fetch(url);
+  const j = await res.json();
+  if(!j.ok) throw new Error(j.error||'Sheets error');
+  return j.data;
+}
+async function testSheets(){
+  try{ const d=await sheetsCall('ping', {}); toast('เชื่อมต่อ Sheets สำเร็จ ✓ '+ (d && d.time ? d.time : '')); setSheetsStatus('เชื่อมต่อ Google Sheets สำเร็จ ✓', true); }
+  catch(e){ toast('เชื่อมต่อไม่สำเร็จ: '+e.message+' — เช็กว่า Deploy เป็น Anyone แล้ว'); setSheetsStatus('เชื่อมต่อไม่สำเร็จ: '+e.message, false); }
+}
+async function syncFromSheets(showToastFlag){
+  const base=getSheetsUrl(); if(!base){ setSheetsStatus('ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ', false); return; }
+  try{
+    const d=await sheetsCall('list', {});
+    if(d && (d.cameras || d.events)){
+      if(d.cameras && d.cameras.length) S.cameras=d.cameras;
+      if(d.events) S.events=d.events;
+      if(d.settings) S.settings={...S.settings, ...d.settings, testChecklist: d.settings.testChecklist || S.settings.testChecklist};
+      if(d.testResults) S.testResults=d.testResults;
+      save(); render();
+      setSheetsStatus('เชื่อมต่อ Google Sheets สำเร็จ ✓ ซิงก์ล่าสุด '+new Date().toLocaleTimeString('th-TH'), true);
+      if(showToastFlag) toast('ดึงข้อมูลจาก Google Sheets แล้ว ✓');
+    } else { setSheetsStatus('เชื่อมต่อแล้ว แต่ใน Sheets ยังไม่มีข้อมูล — จะส่งข้อมูลปัจจุบันขึ้น Sheets', true); pushAllToSheets(); }
+  }catch(e){ setSheetsStatus('ดึงจาก Sheets ไม่สำเร็จ: '+e.message+' — ใช้ข้อมูลในเครื่องก่อน', false); }
+}
+async function pushAllToSheets(){
+  const base=getSheetsUrl(); if(!base) return;
+  try{ await sheetsCall('pushAll', {cameras:S.cameras, events:S.events, settings:S.settings, testResults:S.testResults}); }catch(e){ console.log('pushAll fail', e); }
+}
+async function sheetsAddEvent(item){
+  const base=getSheetsUrl(); if(!base) return;
+  try{ await sheetsCall('addEvent', item); }catch(e){ console.log('sheets addEvent fail', e); }
+}
+async function sheetsAddCamera(cam){
+  const base=getSheetsUrl(); if(!base) return;
+  try{ await sheetsCall('addCamera', cam); }catch(e){ console.log(e); }
+}
+// hook: หลัง addEvent เดิมให้ส่งขึ้น Sheets ด้วย
+const _origAddEvent = addEvent;
+addEvent = function(dir, cam, opts={}){ const it=_origAddEvent(dir, cam, opts); sheetsAddEvent(it); return it; };
+// hook: หลัง addCamera ให้ส่งขึ้น Sheets
+const _origAddCamera = addCamera;
+addCamera = function(){ const before=S.cameras.length; _origAddCamera(); if(S.cameras.length>before) sheetsAddCamera(S.cameras[S.cameras.length-1]); };
+// ตอนเปิดหน้า ถ้ามีลิงก์ Sheets ให้ดึงข้อมูลทันที
+setTimeout(()=>{ if(!localStorage.getItem('pc_sheets_url')) localStorage.setItem('pc_sheets_url', 'https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec'); const u=getSheetsUrl(); const inp=document.getElementById('sheetsUrl'); if(inp) inp.value=u; if(u){ setSheetsStatus('กำลังซิงก์จาก Google Sheets...', true); syncFromSheets(false); } else { setSheetsStatus('ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ', false); } }, 300);
+
+setInterval(()=>{const now=new Date();const el=document.getElementById('headerClock');if(el)el.textContent=`🕒 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} น.`},1000);
+render();
+</script>
+</body>
+</html>
