@@ -53,12 +53,18 @@ th{color:var(--muted);font-size:13px}
   </div>
   <div id="mobileAlert" class="hidden" style="margin-top:16px;border-radius:16px;padding:12px 16px;font-size:14px;font-weight:700"></div>
   <section style="margin-top:16px;background:linear-gradient(to bottom right,var(--primary),var(--navy));color:#fff;border-radius:24px;padding:20px">
-    <p style="margin:0;font-size:14px;color:#dbeafe">คนอยู่ในพื้นที่ตอนนี้</p>
+    <p style="margin:0;font-size:14px;color:#dbeafe"><div style="background:#dcfce7;border:1px solid #86efac;padding:12px 14px;border-radius:14px;margin:12px 0;font-size:14px;line-height:1.7"><b>✅ ไม่มีกล้องก็ใช้ได้</b><br>ไม่ต้องซื้อกล้อง ไม่ต้องเปิดกล้องมือถือ<br>ให้คนยืนหน้าประตู เห็นคนเดินเข้า กด <b style="color:#16a34a">+ เข้า</b> เห็นคนเดินออก กด <b style="color:#ea580c">- ออก</b> แค่นั้นเลย</div>คนอยู่ในพื้นที่ตอนนี้</p>
     <p style="margin:4px 0;font-size:72px;font-weight:900;line-height:1"><span id="mOcc">0</span><span style="font-size:22px;margin-left:8px">คน</span></p>
     <div style="height:16px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden"><div id="mBar" style="height:100%;background:#4ade80;width:0%"></div></div>
     <p id="mCapText" style="margin:8px 0 0;font-size:14px;color:#dbeafe"></p>
   </section>
-  <p style="font-weight:800;margin:20px 0 8px">กล้องที่กำลังเทส</p>
+  <p style="font-weight:800;margin:20px 0 8px"><div style="background:#0f172a;color:#fff;padding:16px;border-radius:16px;margin:12px 0">
+<p style="margin:0;font-weight:800;font-size:16px">📷 เทสด้วยกล้องโทรศัพท์ - นับอัตโนมัติ</p>
+<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;line-height:1.7">ตั้งมือถือหันเข้าประตู บนจอจะมีเส้นเขียวกลางจอ · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ</p>
+<button onclick="openCamAI()" style="width:100%;margin-top:12px;background:#22c55e;color:#fff;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:800">📷 เปิดกล้องโทรศัพท์ นับเทส</button>
+<button onclick="closeCamAI()" style="width:100%;margin-top:8px;background:#fff;color:#0f172a;padding:12px;border:0;border-radius:12px;font-weight:700">ปิดกล้อง</button>
+<div id="camWrap" style="display:none;margin-top:12px"><div style="position:relative;border-radius:12px;overflow:hidden;background:#000"><video id="camVideo" playsinline muted autoplay style="width:100%;display:block"></video><canvas id="camCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="camStatus" style="position:absolute;bottom:8px;left:8px;background:#22c55e;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700">กำลังโหลด AI...</div></div><p style="font-size:12px;color:#94a3b8;margin:8px 0 0;line-height:1.7">เส้นเขียวกลางจอ = เส้นนับคน · จับใบหน้าได้ เดินผ่านกล้อง = นับเข้าอัตโนมัติ · จับด้านหลัง เดินหนีกล้อง = นับออกอัตโนมัติ · ต้องเปิดผ่าน https (Vercel) และกดอนุญาตกล้อง</p></div>
+</div>ประตูที่กำลังนับ (ไม่ต้องมีกล้อง)</p>
   <div id="mCamList" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
     <button class="bigbtn" style="background:linear-gradient(#22c55e,#16a34a)" onclick="manualCount('in')"><span style="font-size:48px;line-height:1">+</span><span style="font-size:28px">เข้า</span></button>
@@ -108,7 +114,7 @@ th{color:var(--muted);font-size:13px}
     </div>
     <nav style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600">
       <a href="#overview" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ภาพรวม</a>
-      <a href="#cameras" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">กล้องทั้งหมด</a>
+      <a href="#cameras" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ประตูทั้งหมด (ไม่ต้องมีกล้องก็ใช้ได้)</a>
       <a href="#log" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ประวัติเหตุการณ์</a>
       <a href="#api" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">เชื่อมต่อกล้องจริง</a>
       <a href="#settings" class="pill" style="background:rgba(255,255,255,.12);color:#dbeafe;text-decoration:none">ตั้งค่า</a>
@@ -168,7 +174,7 @@ th{color:var(--muted);font-size:13px}
 
   <!-- Cameras -->
   <section id="cameras" class="card" style="margin-top:16px;padding:20px">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🎥 กล้องทั้งหมด (<span id="camCount">0</span> ตัว)</h2><button class="btn btn-primary" onclick="toggleAddCam()" id="addCamBtn">+ เพิ่มกล้องใหม่</button></div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0;font-size:18px">🎥 ประตูทั้งหมด (ไม่ต้องมีกล้องก็ใช้ได้) (<span id="camCount">0</span> ตัว)</h2><button class="btn btn-primary" onclick="toggleAddCam()" id="addCamBtn">+ เพิ่มกล้องใหม่</button></div>
     <div id="addCamForm" class="hidden" style="margin-top:16px;background:var(--surface-soft);padding:16px;border-radius:16px">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px">
         <div><label style="font-size:14px;font-weight:700">ชื่อกล้อง</label><input id="newCamName" class="input" style="margin-top:6px" placeholder="เช่น ประตูหลัง (Back Door)"></div>
@@ -246,7 +252,7 @@ th{color:var(--muted);font-size:13px}
       <p style="margin:0;font-weight:800">📊 เชื่อมต่อ Google Sheets</p>
       <p id="sheetsStatus" style="margin:6px 0 0;font-size:13px;color:var(--muted)">ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ</p>
       <label style="display:block;margin-top:10px;font-size:13px;font-weight:700">ลิงก์ Apps Script Web App (/exec)</label>
-      <input id="sheetsUrl" class="input" style="margin-top:6px" placeholder="https://script.google.com/macros/s/XXXX/exec">
+      <input id="sheetsUrl" class="input" style="margin-top:6px" value="https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec" placeholder="https://script.google.com/macros/s/XXXX/exec">
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button class="btn btn-primary" onclick="saveSheetsUrl()">💾 บันทึกลิงก์ Sheets</button>
         <button class="btn" style="background:#fff;border:1px solid var(--line)" onclick="testSheets()">🔗 ทดสอบเชื่อมต่อ</button>
@@ -365,7 +371,7 @@ document.getElementById('verdictNo').style.background=S.testVerdict==='ไม่
 document.getElementById('testResultsList').innerHTML=S.testResults.length?`<p style="font-weight:800;font-size:14px">ผลเทสที่บันทึกไว้ล่าสุด</p>`+S.testResults.slice(0,5).map(r=>`<div style="background:var(--surface-soft);padding:10px 12px;border-radius:12px;font-size:14px;margin-top:8px"><span style="background:${r.verdict==='ตรง'?'#d1fae5':'#fee2e2'};color:${r.verdict==='ตรง'?'#065f46':'#991b1b'};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800">${r.verdict}</span> <b>เข้า ${r.totalIn} · ออก ${r.totalOut} · ในพื้นที่ ${r.occupancy} คน</b><span style="display:block;font-size:12px;color:var(--muted)">${fmtDateLabel(dateKeyOf(new Date(r.timestamp)))} ${fmtTime(r.timestamp)} น. · ${r.cameraName} · เช็กลิสต์ ${r.checklistDone}/${TEST_STEPS.length} ข้อ${r.note?' · '+r.note:''}</span></div>`).join(''):'';}
 
 // ===== Google Sheets Sync =====
-function getSheetsUrl(){ return (localStorage.getItem('pc_sheets_url')||'').trim(); }
+function getSheetsUrl(){ const v=(localStorage.getItem('pc_sheets_url')||'').trim(); if(v) return v; return 'https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec'; }
 function setSheetsStatus(txt, ok){
   const el=document.getElementById('sheetsStatus');
   if(el){ el.textContent=txt; el.style.color = ok ? '#047857' : '#64748b'; }
@@ -426,10 +432,65 @@ addEvent = function(dir, cam, opts={}){ const it=_origAddEvent(dir, cam, opts); 
 const _origAddCamera = addCamera;
 addCamera = function(){ const before=S.cameras.length; _origAddCamera(); if(S.cameras.length>before) sheetsAddCamera(S.cameras[S.cameras.length-1]); };
 // ตอนเปิดหน้า ถ้ามีลิงก์ Sheets ให้ดึงข้อมูลทันที
-setTimeout(()=>{ const u=getSheetsUrl(); const inp=document.getElementById('sheetsUrl'); if(inp) inp.value=u; if(u){ setSheetsStatus('กำลังซิงก์จาก Google Sheets...', true); syncFromSheets(false); } else { setSheetsStatus('ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ', false); } }, 300);
+setTimeout(()=>{ if(!localStorage.getItem('pc_sheets_url')) localStorage.setItem('pc_sheets_url', 'https://script.google.com/macros/s/AKfycbzSQ4k5N-WsM8TXE3HpAYp1bl_P9ibfnCIkozjIqCkCD26OUxPCTwRjPVFLXKPmSHqh/exec'); const u=getSheetsUrl(); const inp=document.getElementById('sheetsUrl'); if(inp) inp.value=u; if(u){ setSheetsStatus('กำลังซิงก์จาก Google Sheets...', true); syncFromSheets(false); } else { setSheetsStatus('ยังไม่เชื่อมต่อ — ตอนนี้เก็บในเครื่องนี้ก่อน ใส่ลิงก์ /exec แล้วจะซิงก์ลง Sheets อัตโนมัติ', false); } }, 300);
 
 setInterval(()=>{const now=new Date();const el=document.getElementById('headerClock');if(el)el.textContent=`🕒 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} น.`},1000);
 render();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+<script>
+let camStream=null, camModel=null, camFaceModel=null, camRunning=false, camPrev={}, camHasFace=false;
+async function openCamAI(){
+  document.getElementById('camWrap').style.display='block';
+  const st=document.getElementById('camStatus'); st.textContent='กำลังเปิดกล้อง...';
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=document.getElementById('camVideo'); v.srcObject=camStream; await v.play();
+    st.textContent='กำลังโหลด AI...';
+    camModel=await cocoSsd.load(); try{ camFaceModel=await blazeface.load(); }catch(e){ camFaceModel=null; }
+    camRunning=true; st.textContent='AI พร้อมแล้ว! เดินผ่านเส้นกลาง';
+    camLoop();
+  }catch(e){ st.textContent='เปิดกล้องไม่ได้: '+e.message+' ต้องเปิดผ่าน https (Vercel) และอนุญาตกล้อง'; }
+}
+function closeCamAI(){ camRunning=false; if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } document.getElementById('camWrap').style.display='none'; }
+async function camLoop(){
+  const v=document.getElementById('camVideo'), cv=document.getElementById('camCanvas');
+  if(!camRunning||!camModel) return;
+  if(v.readyState>=2){
+    cv.width=v.videoWidth; cv.height=v.videoHeight;
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+    const midY=cv.height*0.5;
+    ctx.strokeStyle='#22c55e'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(cv.width,midY); ctx.stroke();
+    try{
+      // จับใบหน้า: ถ้าเจอหน้า = กำลังเดินเข้า (เห็นหน้า) / ถ้าไม่เจอหน้า = กำลังเดินออก (เห็นหลัง)
+      try{
+        if(camFaceModel){
+          const faces = await camFaceModel.estimateFaces(v, false);
+          camHasFace = faces && faces.length>0;
+          faces.forEach(f=>{
+            const s0=f.topLeft, e0=f.bottomRight;
+            ctx.strokeStyle='#00e5ff'; ctx.lineWidth=2; ctx.strokeRect(s0[0],s0[1],e0[0]-s0[0],e0[1]-s0[1]);
+            ctx.fillStyle='#00e5ff'; ctx.font='bold 14px system-ui'; ctx.fillText('ใบหน้า', s0[0], s0[1]-6);
+          });
+        }
+      }catch(e){}
+      const preds=await camModel.detect(v);
+      preds.filter(x=>x.class==='person'&&x.score>0.55).forEach((pp,i)=>{
+        const b=pp.bbox, cx=b[0]+b[2]/2, cy=b[1]+b[3]/2;
+        ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.strokeRect(b[0],b[1],b[2],b[3]);
+        const key='p'+i, prev=camPrev[key];
+        if(prev!==undefined && ((prev<midY && cy>=midY)||(prev>midY && cy<=midY))){ if(!camFaceModel || camHasFace){ addEvent('in', S.cameras[0], {confidence:Math.round(pp.score*100)}); } else { addEvent('out', S.cameras[0], {confidence:Math.round(pp.score*100)}); } }
+        
+        camPrev[key]=cy;
+      });
+    }catch(e){}
+  }
+  setTimeout(camLoop, 400);
+}
+</script>
 </body>
+
 </html>
